@@ -23,12 +23,12 @@
 
 I'm a software engineer specialized in **Java, Spring Boot, microservices, distributed systems and enterprise application development**.
 
-Currently expanding into **AI-powered applications, Agent systems and full-stack product development**.
+Currently expanding into **AI-powered applications, Agent systems and full-stack SaaS product development**.
 
 <details>
 <summary>中文简介</summary>
 
-专注 **Java、Spring Boot、微服务、分布式系统与企业级应用开发**；目前正在向 **AI 应用、Agent 系统与全栈产品开发** 拓展。
+专注 **Java、Spring Boot、微服务、分布式系统与企业级应用开发**；目前正在向 **AI 应用、Agent 系统与全栈 SaaS 产品** 拓展。
 </details>
 
 ---
@@ -36,7 +36,7 @@ Currently expanding into **AI-powered applications, Agent systems and full-stack
 ## 🎯 Core Competencies
 
 | | Competency | What I bring |
-| --- | :--- | --- |
+| --- | :--- | :--- |
 | 🏗️ | **Backend Architecture & Engineering** | Enterprise-grade Java services designed for clarity, reliability and scale |
 | 🌐 | **Distributed Systems & Microservices** | Service boundaries, messaging, caching, consistency and resilience |
 | 🗄️ | **Database Design & Performance Optimization** | Schema modeling, indexing and query tuning for production workloads |
@@ -62,6 +62,7 @@ Currently expanding into **AI-powered applications, Agent systems and full-stack
         <img src="https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
         <img src="https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Redis" />
         <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+        <img src="https://img.shields.io/badge/RocketMQ-D25A2D?style=flat-square" alt="RocketMQ" />
       </p>
       <h3>DevOps</h3>
       <p>
@@ -79,7 +80,7 @@ Currently expanding into **AI-powered applications, Agent systems and full-stack
       </p>
       <h3>AI &amp; Agents</h3>
       <p>
-        <img src="https://img.shields.io/badge/Spring_AI-6DB33F?style=flat-square&logo=spring&logoColor=white" alt="Spring AI" />
+        <img src="https://img.shields.io/badge/Spring_AI_Alibaba-6DB33F?style=flat-square&logo=spring&logoColor=white" alt="Spring AI Alibaba" />
         <img src="https://img.shields.io/badge/LangChain-1C3C3C?style=flat-square&logo=langchain&logoColor=white" alt="LangChain" />
         <img src="https://img.shields.io/badge/RAG-8B5CFF?style=flat-square" alt="RAG" />
         <img src="https://img.shields.io/badge/MCP-FF4ECD?style=flat-square" alt="MCP" />
@@ -92,13 +93,53 @@ Currently expanding into **AI-powered applications, Agent systems and full-stack
 
 ## 🚀 Featured Projects
 
+### 🏗️ [order-platform](https://github.com/lingkong11/order-platform) — Enterprise Backend Architecture
+
+> Java 21 · Spring Boot 3.3 · Spring Cloud Alibaba · Gateway · OpenFeign · MyBatis-Plus · MySQL 8 · Redis 7 · RocketMQ 5
+
+Five-module order-domain microservice system (gateway / order / inventory / payment / common), built around **reliability under concurrency**:
+
+- **Idempotent order creation** — `Idempotency-Key` deduplicated by a unique index (`t_idempotent`), safe under client retries
+- **No overselling** — Redis Lua pre-deduction + conditional SQL `UPDATE ... WHERE available_stock >= ?`
+- **Timeout close** — RocketMQ delay message + 10s fallback scanner for missed timeouts
+- **Reliable messaging** — Transactional Outbox + consumer idempotency (`t_consumed_message`), exponential-backoff retry, `DEAD` marking
+- **State machine** — every status transition is a conditional CAS update
+- **48 unit tests** · architecture & performance notes in `docs/`
+
+### 🤖 [ai-personal-assistant](https://github.com/lingkong11/ai-personal-assistant) — AI Personal Assistant
+
+> Java 21 · Spring Boot 3.4 · Spring AI Alibaba (DashScope / Qwen) · PostgreSQL · Vue 3 · MinIO · Apache Tika
+
+An AI assistant with an **Agent layer** on top of a RAG knowledge base:
+
+- **Tool calling** — knowledge-base search, notes, time, calculator; multi-turn conversations persisted
+- **Provider fallback** — brains tried in `@Order` and degrade automatically; with no API key a `MockAgentBrain` answers while still calling the same tools, so the app always boots
+- **RAG** — document ingestion (Tika), embeddings, retrieval-augmented answers with source traces
+- **58 unit tests** — including an H2 in-memory full-context smoke test
+
+### 💼 [resume-builder](https://github.com/lingkong11/resume-builder) — Full-stack Multi-tenant SaaS
+
+> Java 17 · Spring Boot 3.2 · Spring Security + JWT · MySQL 8 · Vue 3 · Vite · Tailwind · Docker
+
+A resume tool turned into a **multi-tenant SaaS**:
+
+- **Tenancy** — `Organization` / `OrganizationMember`, `X-Organization-Id` header resolved by `TenantFilter` into a ThreadLocal `TenantContext` (cleared in `finally`); no header = personal workspace
+- **RBAC** — OWNER / ADMIN / MEMBER / VIEWER with an explicit permission matrix; quota-403 and "not found" semantics to avoid leaking cross-tenant resources
+- **Plans & quotas** — FREE / PRO / ENTERPRISE limits enforced in the service layer (HTTP 402), downgrade blocked when usage exceeds the target plan
+- **Product** — 9 templates, AI resume optimization / scoring, interview questions, share links, PDF import
+- **142 tests** — including a MockMvc end-to-end test of the tenant flow (register → create team → invite → tenant switch → isolation → VIEWER read-only → usage)
+
+<details>
+<summary>More projects</summary>
+
 | Project | Description | Tech |
 | --- | --- | --- |
-| [**edgeever**](https://github.com/lingkong11/edgeever) | AI-native note-taking app — an Evernote / Obsidian alternative | TypeScript |
 | [**ai-prompt-generator**](https://github.com/lingkong11/ai-prompt-generator) | AI prompt generator — DeepSeek LLM + local template engines | Java · Spring Boot · Vue3 |
-| [**resume-builder**](https://github.com/lingkong11/resume-builder) | Resume builder — 9 templates, PDF export, online sharing | Java · Spring Boot · Vue3 · MySQL |
+| [**edgeever**](https://github.com/lingkong11/edgeever) | AI-native note-taking app — an Evernote / Obsidian alternative | TypeScript |
 | [**tesol-acadmy**](https://github.com/lingkong11/tesol-acadmy) | Online English learning platform — MVP with full delivery docs | Vue3 · NestJS · Prisma · PostgreSQL |
 | [**personal-site**](https://github.com/lingkong11/personal-site) | Personal site — bilingual, dark/light theme, zero-build static site | HTML · CSS · JavaScript |
+
+</details>
 
 ---
 
