@@ -97,14 +97,16 @@ Currently expanding into **AI-powered applications, Agent systems and full-stack
 
 > Java 21 · Spring Boot 3.3 · Spring Cloud Alibaba · Gateway · OpenFeign · MyBatis-Plus · MySQL 8 · Redis 7 · RocketMQ 5
 
-Five-module order-domain microservice system (gateway / order / inventory / payment / common), built around **reliability under concurrency**:
+Five-module order-domain microservice system (gateway / order / inventory / payment / common), built around **reliability and scale under concurrency** — and documented as a runnable textbook (every mechanism: scenario → problem → alternatives → implementation → measured verification → limits):
 
-- **Idempotent order creation** — `Idempotency-Key` deduplicated by a unique index (`t_idempotent`), safe under client retries
-- **No overselling** — Redis Lua pre-deduction + conditional SQL `UPDATE ... WHERE available_stock >= ?`
-- **Timeout close** — RocketMQ delay message + 10s fallback scanner for missed timeouts
-- **Reliable messaging** — Transactional Outbox + consumer idempotency (`t_consumed_message`), exponential-backoff retry, `DEAD` marking
-- **State machine** — every status transition is a conditional CAS update
-- **48 unit tests** · architecture & performance notes in `docs/`
+- **Idempotent order creation** — `Idempotency-Key` deduplicated by a unique index; 32 threads / same key → exactly 1 order
+- **No overselling** — Redis Lua pre-deduction + conditional SQL, Redis-down degradation, hot-SKU bucketing (4 buckets × 10 stock, 50 threads → exactly 10), reconciliation job + diff table
+- **Payments & refunds** — HMAC-SHA256 callback signature + amount check, partial/full refunds with `refunded_amount` conditional update (20 threads × 100 cents → exactly 10 succeed), `REFUNDED` + restock rules
+- **Messaging** — Transactional Outbox + consumer idempotency, exponential backoff, `DEAD` marking, fault-injection tests
+- **Pricing** — pure `PriceCalculator` (tiers, coupons, largest-remainder allocation), price snapshot, coupon CAS redemption (20 threads / same coupon → 1 order)
+- **Traffic & observability** — Sentinel in-process rate limit (429), Micrometer/Prometheus metrics, `X-Trace-Id` MDC + Feign propagation, in-process benchmark (single-thread ~310–357 ops/s on H2)
+- **Data scale** — cursor (seek) pagination, order archive job (`t_order_archive`, same-tx insert-select + delete), shard router (`O<shard>-<snowflake>`), design doc `docs/sharding.md`
+- **238 tests** (incl. H2 real-transaction concurrency/fault-injection tests and 18 ArchUnit rules) · **SDD** (`openspec/specs` + archived changes) · 14 case studies (`docs/cases/C1–C14`) · `docs/DESIGN.md`, `docs/COLA-SPEC.md`
 
 ### 🤖 [ai-personal-assistant](https://github.com/lingkong11/ai-personal-assistant) — AI Personal Assistant
 
@@ -115,7 +117,8 @@ An AI assistant with an **Agent layer** on top of a RAG knowledge base:
 - **Tool calling** — knowledge-base search, notes, time, calculator; multi-turn conversations persisted
 - **Provider fallback** — brains tried in `@Order` and degrade automatically; with no API key a `MockAgentBrain` answers while still calling the same tools, so the app always boots
 - **RAG** — document ingestion (Tika), embeddings, retrieval-augmented answers with source traces
-- **58 unit tests** — including an H2 in-memory full-context smoke test
+- **Observable tool calling** — every answer returns `steps` (tool, args, result, latency) and `sources` (matched chunks); multi-turn memory (last 10 turns) persisted per user
+- **67 tests** (incl. ArchUnit rules and an H2 full-context smoke test, all green **without any API key**) · **SDD** (`openspec/`) · case studies `docs/cases/C1–C3` · `docs/DESIGN.md`, `docs/ARCH-SPEC.md`
 
 ### 💼 [resume-builder](https://github.com/lingkong11/resume-builder) — Full-stack Multi-tenant SaaS
 
@@ -125,9 +128,9 @@ A resume tool turned into a **multi-tenant SaaS**:
 
 - **Tenancy** — `Organization` / `OrganizationMember`, `X-Organization-Id` header resolved by `TenantFilter` into a ThreadLocal `TenantContext` (cleared in `finally`); no header = personal workspace
 - **RBAC** — OWNER / ADMIN / MEMBER / VIEWER with an explicit permission matrix; quota-403 and "not found" semantics to avoid leaking cross-tenant resources
-- **Plans & quotas** — FREE / PRO / ENTERPRISE limits enforced in the service layer (HTTP 402), downgrade blocked when usage exceeds the target plan
+- **Plans & quotas** — FREE / PRO / ENTERPRISE limits enforced in the service layer (HTTP 402), downgrade blocked when usage exceeds the target plan; **concurrent-safe** via organization row lock (24 threads on FREE plan → exactly 5 resumes; 10 concurrent member adds → exactly 2)
 - **Product** — 9 templates, AI resume optimization / scoring, interview questions, share links, PDF import
-- **142 tests** — including a MockMvc end-to-end test of the tenant flow (register → create team → invite → tenant switch → isolation → VIEWER read-only → usage)
+- **151 tests** — MockMvc end-to-end tenant flow, H2 concurrency tests, ArchUnit rules · **SDD** (`openspec/`) · case studies `docs/cases/C1–C4` · `docs/DESIGN.md`, `docs/ARCH-SPEC.md`
 
 <details>
 <summary>More projects</summary>
